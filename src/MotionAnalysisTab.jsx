@@ -107,7 +107,7 @@ function MotionAnalysisTab({ currentBatter,unknownBatter,currentPitcher,unknownO
     if(!sample?.url){setLoaded({key:"",data:null,error:null});return}
     const key=sample.url;
     setLoaded({key,data:null,error:null});
-    fetch(key).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(data=>{if(alive)setLoaded({key,data,error:null})}).catch(e=>{if(alive)setLoaded({key,data:null,error:String(e.message)})});
+    fetch(key.startsWith("/motion/") ? import.meta.env.BASE_URL + key.slice(1) : key).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(data=>{if(alive)setLoaded({key,data,error:null})}).catch(e=>{if(alive)setLoaded({key,data:null,error:String(e.message)})});
     return()=>{alive=false};
   },[sample?.url]);
   const stat=selected?(kind==="pitching"?SAVANT_PITCHER:SAVANT_BATTER)[selected.id]:null;
@@ -139,6 +139,13 @@ function MotionAnalysisTab({ currentBatter,unknownBatter,currentPitcher,unknownO
           {motionError?"모션 데이터를 불러오지 못했습니다: "+motionError:real?"3D 모션을 불러오는 중…":"이 선수의 3D 모션 분석 데이터가 아직 없습니다."}
           <div style={{marginTop:12}}><button className="tab-btn" onClick={()=>setDemo(true)} style={{padding:"7px 13px",border:"1px solid var(--accent-border)",borderRadius:6,background:"var(--accent-bg)",color:"var(--accent)"}}>가상 3D 뷰어 체험</button></div>
         </div>}
+      {real && loaded.key===sample?.url && loaded.data?.metrics && <div style={{marginTop:14}}>
+        <b>영상 기반 추정 관절 각도 범위</b>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginTop:8}}>
+          {Object.entries({left_elbow:"좌측 팔꿈치",right_elbow:"우측 팔꿈치",left_knee:"좌측 무릎",right_knee:"우측 무릎"}).map(([k,label])=><div key={k} style={{padding:8,border:"1px solid #D1D6DB",borderRadius:6,fontSize:12}}>{label}<div><b>{loaded.data.metrics[k] ? loaded.data.metrics[k].min+"° – "+loaded.data.metrics[k].max+"°" : "—"}</b></div></div>)}
+        </div>
+        {loaded.data.quality && <div style={{fontSize:11,marginTop:8,color:"var(--text-dim)"}}>유효 연속 구간: {loaded.data.quality.retained_frames}/{loaded.data.quality.total_frames} 프레임 · 전체 동작을 포함하지 않을 수 있습니다.</div>}
+      </div>}
       {demo&&<button onClick={()=>setDemo(false)} style={{marginTop:9,border:0,background:"none",color:"var(--accent)",cursor:"pointer",fontSize:12}}>데모 종료 · 선수 데이터로 돌아가기</button>}
     </div>
     <div className="card" style={{padding:16}}>
