@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import MotionAnalysisTab from "./MotionAnalysisTab";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LabelList } from "recharts";
 import { Info, RefreshCw, Swords, Shield, X, Search } from "lucide-react";
 import {
@@ -3542,7 +3543,7 @@ export default function App() {
   const [stratRecs, setStratRecs] = useState([]);   // 전략 제안 중 '추천' 항목 (대주자·대수비)
   const [dockOpen, setDockOpen] = useState(true);
   const [tab, setTab] = useState("setup");   // setup | play | sub | savant — 화면 구성만 나눔(계산·상태는 공유, 숨긴 탭도 그대로 유지)
-  const effTab = myTeam && oppTeam ? tab : (tab === "savant" ? "savant" : "setup");
+  const effTab = myTeam && oppTeam ? tab : (tab === "savant" || tab === "motion" ? tab : "setup");
   const inGame = effTab === "play" || effTab === "sub";
   const [savantBat, setSavantBat] = useState(null);   // 서번트 탭에서 직접 고른 선수 (null = 현재 타석의 타자/마운드의 투수)
   const [savantPit, setSavantPit] = useState(null);
@@ -4591,7 +4592,7 @@ export default function App() {
           <ReplayReview winProb={winProb.pk === liveCtx?.pk ? winProb.map : null} mySide={liveCtx?.mySide} plays={Array.from(playsSeenRef.current.values()).sort((a, b) => a.idx - b.idx)} episodes={reviewLog} actualSubs={subHistory.filter(e => e.team === myTeam && e.type === "교체(라이브)")} visited={replayInfo.visited} total={replayInfo.total} onClose={() => setReviewOpen(false)} />
         )}
         <div className="card" style={{ padding: 6, display: "flex", gap: 6 }}>
-          {(myTeam && oppTeam ? [["setup", "경기 설정"], ["play", "경기 진행"], ["sub", "교체 판단"], ["savant", "선수 서번트"]] : [["setup", "경기 설정"], ["savant", "선수 서번트"]]).map(([k, label]) => (
+          {(myTeam && oppTeam ? [["setup", "경기 설정"], ["play", "경기 진행"], ["sub", "교체 판단"], ["savant", "선수 서번트"], ["motion", "3D 모션 분석"]] : [["setup", "경기 설정"], ["savant", "선수 서번트"], ["motion", "3D 모션 분석"]]).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)} className="tab-btn"
               style={{
                 flex: 1, position: "relative", padding: "10px 0", borderRadius: 8, fontSize: 13, fontWeight: effTab === k ? 700 : 500,
@@ -4600,6 +4601,9 @@ export default function App() {
               }}>{label}{k === "sub" && worth && best && effTab !== "sub" && <span style={{ position: "absolute", top: 7, right: 10, width: 7, height: 7, borderRadius: 4, background: "var(--bad)" }} />}</button>
           ))}
         </div>
+        {effTab === "motion" && (
+          <MotionAnalysisTab currentBatter={currentBatter} unknownBatter={unknownBatter} currentPitcher={currentPitcher} unknownOnMound={unknownOnMound} />
+        )}
         {effTab === "savant" && (
           <SavantTab currentBatter={currentBatter} unknownBatter={unknownBatter} currentPitcher={currentPitcher} unknownOnMound={unknownOnMound}
             selBat={savantBat} setSelBat={setSavantBat} selPit={savantPit} setSelPit={setSavantPit} defaultSeason={liveCtx?.season || new Date().getFullYear()} />
