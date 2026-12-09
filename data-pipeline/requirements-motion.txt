@@ -1,3 +1,5 @@
 mediapipe>=0.10.21,<0.11
 opencv-python>=4.8,<5
 numpy>=1.26,<3
+pybaseball>=2.2.7,<3
+requests>=2.31,<3
