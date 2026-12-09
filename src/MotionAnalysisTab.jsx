@@ -114,8 +114,9 @@ function MotionAnalysisTab({ currentBatter,unknownBatter,currentPitcher,unknownO
   const latest=stat?Object.keys(stat).sort((a,b)=>Number(b)-Number(a))[0]:null;
   const values=latest?stat[latest]?.v||{}:{};
   const labels=kind==="pitching"?[["fb_velocity","패스트볼 구속","mph"],["xera","xERA",""],["whiff_percent","헛스윙 %","%"],["k_percent","탈삼진 %","%"]]:[["bat_speed","배트 스피드","mph"],["xwoba","xwOBA",""],["brl_percent","배럴 %","%"],["hard_hit_percent","하드히트 %","%"]];
-  const frames=demo?EXAMPLE_FRAMES:loaded.data?.frames;
+  const frames=demo?EXAMPLE_FRAMES:(loaded.key===sample?.url?loaded.data?.frames:null);
   const real=!!sample&&!demo;
+  const motionError=loaded.key===sample?.url?loaded.error:null;
   return <div style={{display:"flex",flexDirection:"column",gap:14}}>
     <div className="card" style={{padding:16}}>
       <div className="headline" style={{fontSize:19}}>3D 모션 분석 <span style={{fontSize:11,color:"var(--text-faint)",fontFamily:"var(--body)",fontWeight:400}}>실측 지표와 영상 기반 추정 분석을 구분해 표시합니다.</span></div>
@@ -135,7 +136,7 @@ function MotionAnalysisTab({ currentBatter,unknownBatter,currentPitcher,unknownO
       </div>
       {frames?.length>=2?<><SkeletonViewer frames={frames} fps={real?loaded.data.fps||sample.fps:8} kind={kind}/><div style={{fontSize:11,color:"var(--text-faint)",marginTop:10}}>{demo?"이 움직임은 테스트용 가상 애니메이션입니다. 선택 선수의 실제 투구·타격폼이 아닙니다.": "출처: "+(loaded.data?.source||sample?.source||"미기재")+" · 단안 영상의 3D 좌표는 추정치이며 실제 측정과 다를 수 있습니다."}</div></>
         :<div style={{padding:"28px 10px",textAlign:"center",background:"#F6F8F6",borderRadius:8,fontSize:12,color:"var(--text-dim)"}}>
-          {loaded.error?"모션 데이터를 불러오지 못했습니다: "+loaded.error:real?"3D 모션을 불러오는 중…":"이 선수의 3D 모션 분석 데이터가 아직 없습니다."}
+          {motionError?"모션 데이터를 불러오지 못했습니다: "+motionError:real?"3D 모션을 불러오는 중…":"이 선수의 3D 모션 분석 데이터가 아직 없습니다."}
           <div style={{marginTop:12}}><button className="tab-btn" onClick={()=>setDemo(true)} style={{padding:"7px 13px",border:"1px solid var(--accent-border)",borderRadius:6,background:"var(--accent-bg)",color:"var(--accent)"}}>가상 3D 뷰어 체험</button></div>
         </div>}
       {demo&&<button onClick={()=>setDemo(false)} style={{marginTop:9,border:0,background:"none",color:"var(--accent)",cursor:"pointer",fontSize:12}}>데모 종료 · 선수 데이터로 돌아가기</button>}
