@@ -79,7 +79,34 @@ function SkeletonViewer({ frames, fps, kind }) {
     <div style={{display:"flex",gap:18,marginTop:10,fontSize:12,color:"var(--text-dim)"}}><span>진행률 <b>{Math.round(progress*100)}%</b></span><span>우측 팔꿈치 각도 <b>{angle==null?"—":angle.toFixed(1)+"°"}</b></span></div>
   </div>;
 }
-function searchName(s) { return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9가-힣]+/g," ").trim(); }
+function UploadLab({kind}) {
+  const [file,setFile]=useState(null),[authorized,setAuthorized]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState(null);
+  async function analyze(){
+    if(!file||!authorized||busy)return;
+    setBusy(true);setError("");setResult(null);
+    try{
+      const body=new FormData();body.append("file",file);body.append("kind",kind);body.append("authorized","yes");
+      const response=await fetch((import.meta.env.VITE_MOTION_API||"http://127.0.0.1:8000")+"/motion/analyze",{method:"POST",body});
+      const data=await response.json();
+      if(!response.ok)throw Error(typeof data.detail==="string"?data.detail:"HTTP "+response.status);
+      setResult(data);
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  return <div className="card" style={{padding:16}}>
+    <div className="headline" style={{fontSize:19}}>Motion Lab · 영상 직접 분석</div>
+    <p style={{fontSize:12}}>전신이 보이는 단일 인물 영상 · 최대 20초 / 100 MiB · {kind==="pitching"?"투구":"타격"}</p>
+    <input type="file" accept=".mp4,.mov,.webm" disabled={busy} onChange={e=>{setFile(e.target.files[0]||null);setResult(null);setError("")}}/>
+    <p><label><input type="checkbox" checked={authorized} disabled={busy} onChange={e=>setAuthorized(e.target.checked)}/> 영상 분석 및 이용 권한을 확인했습니다.</label></p>
+    <button className="tab-btn" disabled={!file||!authorized||busy} onClick={analyze}>{busy?"분석 중…":"영상 분석 시작"}</button>
+    {error&&<p role="alert">{error}</p>}
+    {result&&<div style={{marginTop:16}}>
+      <SkeletonViewer frames={result.frames} fps={result.fps} kind={result.kind}/>
+      <p>유효 연속 구간: {result.quality.retained_frames}/{result.quality.total_frames} 프레임 · 시작 {result.start_seconds.toFixed(2)}초</p>
+      <p style={{fontSize:12}}>단안 영상 기반 추정 3D입니다. 선수 신원과 동작 종류는 자동 검증되지 않으며 선택한 선수 기록에 저장되지 않습니다.</p>
+    </div>}
+  </div>;
+}
+function searchName(s) { return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").normalize("NFC").toLowerCase().replace(/[^a-z0-9가-힣]+/g," ").trim(); }
 const aliases={"660271":"오타니 쇼헤이","592450":"애런 저지","665742":"후안 소토","808967":"야마모토 요시노부","694973":"폴 스킨스","669373":"타릭 스쿠발"};
 function PlayerControl({ role, pool, value, onPick, current }) {
   const [query,setQuery]=useState("");
@@ -133,6 +160,7 @@ function MotionAnalysisTab({ currentBatter,unknownBatter,currentPitcher,unknownO
         {samples.length>0&&<div style={{flex:"1 1 180px"}}><div style={{fontSize:11,color:"var(--text-faint)",marginBottom:5}}>분석 영상</div><select value={Math.min(sampleIndex,samples.length-1)} onChange={e=>{setSampleIndex(Number(e.target.value));setDemo(false)}} style={{width:"100%"}}>{samples.map((s,i)=><option key={i} value={i}>{s.label||s.season||"모션 "+(i+1)}</option>)}</select></div>}
       </div>
     </div>
+    <UploadLab key={kind} kind={kind}/>
     <div className="card" style={{padding:16}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:12}}>
         <b>{selected?.name||"선수를 선택하세요"} · {kind==="pitching"?"투구폼":"타격폼"}</b>
