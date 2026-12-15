@@ -29,7 +29,7 @@ def save(rows):
     OUT.parent.mkdir(parents=True, exist_ok=True)
     tmp = OUT.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w = csv.DictWriter(f, fieldnames=list(dict.fromkeys(FIELDS + [k for row in rows.values() for k in row])))
         w.writeheader()
         w.writerows(sorted(rows.values(), key=lambda x: (int(x["player_id"]), x["kind"], -int(x["score"]))))
     tmp.replace(OUT)
@@ -39,6 +39,7 @@ def main():
     p.add_argument("--player-id", type=int)
     p.add_argument("--kind", choices=["hitting", "pitching"])
     p.add_argument("--per-query", type=int, default=15)
+    p.add_argument("--license", choices=["any", "creativeCommon", "youtube"], default="any")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
     if not 1 <= a.per_query <= 50:
@@ -59,7 +60,7 @@ def main():
         p.error("Set YOUTUBE_API_KEY")
     rows = {}
     if OUT.exists():
-        with OUT.open(encoding="utf-8", newline="") as f:
+        with OUT.open(encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
                 rows[(row["player_id"], row["kind"], row["video_id"])] = row
     with requests.Session() as session:
@@ -67,7 +68,7 @@ def main():
             try:
                 r = session.get("https://www.googleapis.com/youtube/v3/search",
                     params=dict(key=key, part="snippet", type="video", q=q,
-                                maxResults=a.per_query), timeout=30)
+                                maxResults=a.per_query, **({"videoLicense": a.license} if a.license != "any" else {})), timeout=30)
             except requests.RequestException:
                 raise SystemExit("YouTube request failed; previous results preserved")
             if not r.ok:
