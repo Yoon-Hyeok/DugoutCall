@@ -64,11 +64,15 @@ def main():
     if a.collect_only or not a.approved:
         print("Next: provide approved CSV with player_id,kind,clip_id,url,source,authorized (yes).")
         return
+    if not a.approved.is_file():
+        p.error(f"Approved CSV not found: {a.approved}. Run resolve_video_urls.py to generate review links first.")
     import requests
     with candidates.open(encoding="utf-8") as f:
         records={(r["player_id"],r["kind"],r["clip_id"]):r for r in csv.DictReader(f)}
     with a.approved.open(encoding="utf-8") as f:
         approved=list(csv.DictReader(f))
+    if not any(r.get("authorized","").lower()=="yes" and r.get("url") for r in approved):
+        p.error("No authorized video URLs in CSV; review links alone are not downloadable video URLs.")
     report=[]
     manifest=ROOT/"src/data/motion_manifest.json"
     for i,k,n in targets:
