@@ -1,0 +1,57 @@
+[
+  {
+    "player_id": 660271,
+    "name": "Shohei Ohtani",
+    "kinds": [
+      "hitting",
+      "pitching"
+    ],
+    "target_per_kind": 10,
+    "enabled": true
+  },
+  {
+    "player_id": 592450,
+    "name": "Aaron Judge",
+    "kinds": [
+      "hitting"
+    ],
+    "target_per_kind": 10,
+    "enabled": true
+  },
+  {
+    "player_id": 665742,
+    "name": "Juan Soto",
+    "kinds": [
+      "hitting"
+    ],
+    "target_per_kind": 10,
+    "enabled": true
+  },
+  {
+    "player_id": 808967,
+    "name": "Yoshinobu Yamamoto",
+    "kinds": [
+      "pitching"
+    ],
+    "target_per_kind": 10,
+    "enabled": true
+  },
+  {
+    "player_id": 694973,
+    "name": "Paul Skenes",
+    "kinds": [
+      "pitching"
+    ],
+    "target_per_kind": 10,
+    "enabled": true
+  },
+  {
+    "player_id": 669373,
+    "name": "Tarik Skubal",
+    "kinds": [
+      "pitching"
+    ],
+    "target_per_kind": 10,
+    "enabled": true
+  }
+]
