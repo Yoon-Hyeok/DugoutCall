@@ -79,12 +79,15 @@ function SkeletonViewer({ frames, fps, kind }) {
     <div style={{display:"flex",gap:18,marginTop:10,fontSize:12,color:"var(--text-dim)"}}><span>진행률 <b>{Math.round(progress*100)}%</b></span><span>우측 팔꿈치 각도 <b>{angle==null?"—":angle.toFixed(1)+"°"}</b></span></div>
   </div>;
 }
+function searchName(s) { return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9가-힣]+/g," ").trim(); }
+const aliases={"660271":"오타니 쇼헤이","592450":"애런 저지","665742":"후안 소토","808967":"야마모토 요시노부","694973":"폴 스킨스","669373":"타릭 스쿠발"};
 function PlayerControl({ role, pool, value, onPick, current }) {
   const [query,setQuery]=useState("");
-  const filtered=useMemo(()=>query.trim().length>=2?pool.filter(p=>p.name.toLowerCase().includes(query.toLowerCase())).slice(0,12):[],[pool,query]);
+  const filtered=useMemo(()=>{const q=searchName(query);return q?pool.filter(p=>{const hay=searchName(p.name+" "+rawId(p)+" "+(aliases[rawId(p)]||""));return q.split(" ").every(t=>hay.includes(t))}).slice(0,20):[]},[pool,query]);
   return <div style={{flex:"1 1 240px",minWidth:0}}>
     <div style={{fontSize:11,color:"var(--text-faint)",marginBottom:5}}>{role} 선택</div>
-    <input type="text" value={query} onChange={e=>setQuery(e.target.value)} placeholder={role+" 이름 검색"} style={{width:"100%"}}/>
+    <input type="text" value={query} onChange={e=>setQuery(e.target.value)} placeholder={role+" 이름 또는 MLB ID 검색"} style={{width:"100%"}}/>
+    {query.trim() && !filtered.length && <div style={{fontSize:12,marginTop:6}}>검색 결과 없음 · 선수 이름 또는 MLB ID를 입력하세요.</div>}
     {filtered.length>0&&<div style={{border:"1px solid #DCE2DD",borderRadius:6,background:"#fff",maxHeight:150,overflowY:"auto",marginTop:4}}>
       {filtered.map(p=><button key={p.id} onClick={()=>{onPick({id:String(rawId(p)),name:p.name});setQuery("")}} style={{display:"block",width:"100%",padding:"7px 8px",border:0,borderBottom:"1px solid #F1F3F5",textAlign:"left",background:"#fff",cursor:"pointer"}}>{p.name}</button>)}
     </div>}
@@ -126,6 +129,7 @@ function MotionAnalysisTab({ currentBatter,unknownBatter,currentPitcher,unknownO
       </div>
       <div style={{display:"flex",gap:20,marginTop:14,flexWrap:"wrap"}}>
         {kind==="pitching"?<PlayerControl role="투수" pool={PITCHERS} value={selPit} onPick={setPickedPit} current={!!pickedPit}/>:<PlayerControl role="타자" pool={BATTERS} value={selBat} onPick={setPickedBat} current={!!pickedBat}/>}
+        {all.some(x=>String(x.player_id)==="0"&&x.kind===kind)&&<button type="button" onClick={()=>{(kind==="pitching"?setPickedPit:setPickedBat)({id:"0",name:"테스트 영상 (실제 선수 아님)"});setDemo(false)}} style={{alignSelf:"center",padding:8}}>테스트 모션 보기</button>}
         {samples.length>0&&<div style={{flex:"1 1 180px"}}><div style={{fontSize:11,color:"var(--text-faint)",marginBottom:5}}>분석 영상</div><select value={Math.min(sampleIndex,samples.length-1)} onChange={e=>{setSampleIndex(Number(e.target.value));setDemo(false)}} style={{width:"100%"}}>{samples.map((s,i)=><option key={i} value={i}>{s.label||s.season||"모션 "+(i+1)}</option>)}</select></div>}
       </div>
     </div>
